@@ -93,7 +93,7 @@ class MedicationStore: ObservableObject {
         logs = newLogs
     }
 
-    // MARK: Medications
+    // Medications
     var activeMedications: [Medication] { medications.filter { $0.isActive } }
     var pastMedications: [Medication] { medications.filter { !$0.isActive } }
 
@@ -112,13 +112,13 @@ class MedicationStore: ObservableObject {
         logs.removeAll { $0.medicationID == id }
     }
 
-    // MARK: Logging
+    // Logging
     func log(_ dose: Dose, as status: DoseStatus?) {
         SharedStorage.setStatus(medicationID: dose.medicationID, scheduled: dose.scheduled, status: status)
         reload()
     }
 
-    // MARK: Doses
+    // Doses
     func dosesToday() -> [Dose] {
         medications.flatMap { $0.doses(on: Date(), logs: logs) }.sorted { $0.scheduled < $1.scheduled }
     }
@@ -178,7 +178,7 @@ class MedicationStore: ObservableObject {
         }
     }
 
-    // MARK: Sample data
+    // Sample data
     private static func sampleData() -> (medications: [Medication], logs: [DoseLog]) {
         let calendar = Calendar.current
         let start = calendar.date(byAdding: .day, value: -90, to: Date()) ?? Date()
