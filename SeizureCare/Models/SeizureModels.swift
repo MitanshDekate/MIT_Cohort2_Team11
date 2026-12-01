@@ -1,7 +1,7 @@
 import SwiftUI
 import Combine
 
-// MARK: - Helpers
+// Helpers
 extension Date {
     func text(_ format: String) -> String {
         let f = DateFormatter()
@@ -24,7 +24,7 @@ extension Set where Element == String {
     }
 }
 
-// MARK: - Severity and type
+// Severity and type
 enum SeizureSeverity: String, CaseIterable {
     case mild = "Mild", moderate = "Moderate", severe = "Severe"
 
@@ -86,7 +86,7 @@ enum SeizureType: String, CaseIterable, Identifiable {
     var shortName: String { rawValue.replacingOccurrences(of: " Seizure", with: "") }
 }
 
-// MARK: - Entry
+// Entry
 struct SeizureEntry: Identifiable {
     var id = UUID()
     var type: SeizureType
@@ -109,7 +109,7 @@ struct SeizureEntry: Identifiable {
     }
 }
 
-// MARK: - Selectable options used in the log flow
+// Selectable options used in the log flow
 struct Option {
     let title: String
     let icon: String
