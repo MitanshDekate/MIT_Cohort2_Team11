@@ -23,6 +23,12 @@ final class StressHealthReader {
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
+    /// False until the Health usage text is in Info.plist (step 2 above).
+    /// Asking for Health access without it crashes the app, so check this first.
+    static var isConfigured: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "NSHealthShareUsageDescription") != nil
+    }
+
     func requestAccess() async throws {
         let types: Set<HKObjectType> = [
             HKQuantityType(.heartRate),

@@ -5,6 +5,7 @@ import Combine
 // stress, mood and fatigue. The three small cards show today's answers.
 struct SelfCheckInCard: View {
     @EnvironmentObject var feelings: FeelingStore
+    @EnvironmentObject var estimator: StressEstimator
     @State private var showSheet = false
     @State private var startCategory: FeelingCategory = .stress
 
@@ -85,7 +86,9 @@ struct SelfCheckInCard: View {
         .background(LinearGradient(colors: [.lavenderTint, .warningBackground], startPoint: .top, endPoint: .bottom))
         .clipShape(RoundedRectangle(cornerRadius: 24))
         .sheet(isPresented: $showSheet) {
-            SelfCheckInSheet(startCategory: startCategory).environmentObject(feelings)
+            SelfCheckInSheet(startCategory: startCategory)
+                .environmentObject(feelings)
+                .environmentObject(estimator)
         }
     }
 }
@@ -93,6 +96,7 @@ struct SelfCheckInCard: View {
 // Sheet to log or update today's stress, mood and fatigue
 struct SelfCheckInSheet: View {
     @EnvironmentObject var feelings: FeelingStore
+    @EnvironmentObject var estimator: StressEstimator
     @Environment(\.dismiss) private var dismiss
     @State private var category: FeelingCategory
     @State private var answers: [FeelingCategory: String] = [:]
@@ -124,7 +128,14 @@ struct SelfCheckInSheet: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        let previousStress = feelings.today[.stress]
                         feelings.today = answers
+                        // Teach the stress model, only when the stress answer is new
+                        // (so the sample answer and re-saves don't count)
+                        if let stress = answers[.stress], stress != previousStress {
+                            let stressEstimator = estimator   // keep it after the sheet closes
+                            Task { await stressEstimator.learn(fromCheckIn: stress) }
+                        }
                         dismiss()
                     } label: { Image(systemName: "checkmark") }
                     .buttonStyle(.borderedProminent)

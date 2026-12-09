@@ -11,7 +11,8 @@ It is an estimate, not a diagnosis. Don't show it as medical advice.
 | `SeizureCare/ML/StressFeatures.swift` | Turns raw Health readings into 4 numbers (features). Pure Swift, no HealthKit. |
 | `SeizureCare/ML/StressModel.swift` | The model: logistic regression with online learning. Pure Swift. |
 | `SeizureCare/ML/StressHealthReader.swift` | Reads heart rate, HRV, resting heart rate and sleep from HealthKit. |
-| `SeizureCare/ML/StressEstimator.swift` | `ObservableObject` the views use: refresh, show the estimate, learn from check-ins. |
+| `SeizureCare/ML/StressEstimator.swift` | `ObservableObject` the views use: connect, refresh, learn from check-ins. |
+| `SeizureCare/Views/Stress/StressEstimateSection.swift` | The "Right now" section at the top of the Stress tab. |
 | `tools/stress_model_check.py` | Python copy of the maths with 41 checks and a learning simulation. |
 
 ## How it works
@@ -42,7 +43,8 @@ P(stressed) = sigmoid(bias + 0.7·HR + 1.0·HRV + 0.5·sleep + 0.5·restingHR)
 **3. Learning.** Each stress check-in answer becomes a target: Calm 0, Okay 0.25, Tense 0.6, Anxious 0.85, Overwhelmed 1. The model then takes one gradient-descent step on the log-loss. Three rules keep it stable:
 
 - L2 regularisation pulls the weights back toward the starting weights, so a few odd answers can't wreck the model.
-- It only learns when there is a reading from the last 2 hours to pair the answer with.
+- It only learns from a stress answer that is new. Re-saving the sheet, or the sample answer the app starts with, doesn't count.
+- It takes a fresh reading first if the last one is over 30 minutes old, and only learns when there is a reading from the last 2 hours.
 - Changing the answer for the same reading replaces the old answer instead of counting twice.
 
 The learned model is saved in `UserDefaults` under the key `stressModel.v1`.
@@ -54,32 +56,17 @@ The learned model is saved in `UserDefaults` under the key `stressModel.v1`.
 3. On the app target's **Info** tab, add `NSHealthShareUsageDescription` ("Privacy - Health Share Usage Description"). For example: "SeizureCare reads heart rate, heart rate variability and sleep to estimate your stress level."
 4. Use a real iPhone paired with an Apple Watch. The simulator has no heart data.
 
-## Wiring it into the app (not done yet)
+## Where it shows up in the app
 
-```swift
-// SeizureCareApp.swift
-@StateObject private var stressEstimator = StressEstimator()
-// ...
-MainTabView()
-    .environmentObject(stressEstimator)
-
-// Any view, e.g. StressHomeView
-@EnvironmentObject var estimator: StressEstimator
-// ...
-.task { await estimator.refresh() }
-
-if let estimate = estimator.latest, estimate.hasEnoughData {
-    Text("\(estimate.level.rawValue) stress")
-    if let reason = estimate.mainReason { Text(reason) }
-} else {
-    Text("Not enough data yet")
-}
-
-// SelfCheckInSheet, where the answers are saved (feelings.today = answers)
-if let stress = answers[.stress] {
-    estimator.learn(fromCheckIn: stress)
-}
-```
+- **Stress tab, "Right now" section** (`StressEstimateSection.swift`):
+  1. It first shows **Connect Apple Health** with a short explanation. iOS asks for permission only when the person taps it, not as soon as the tab opens.
+  2. After that it shows "Low/Moderate/High stress", the main reason, how many of the 4 signals it used, and how many check-ins it has learned from.
+  3. If there's too little data, it shows "Not enough data yet" with what to do.
+  4. It takes a new reading each time the tab opens, and on pull to refresh.
+- **Today tab, "How are you feeling?" sheet** (`SelfCheckInCard.swift`): saving a new stress answer teaches the model.
+- **`SeizureCareApp.swift`** creates one `StressEstimator` for the whole app, and the `MainTabView` preview gets its own.
+- **Safety:** if the Info.plist usage text is missing, the section shows a setup message instead of crashing the app. If the HealthKit capability is missing, the error from iOS is shown instead.
+- The **Today ring** still uses the check-in answer, not the model.
 
 ## Testing
 
@@ -98,7 +85,7 @@ After only 30 check-ins, ranking can dip slightly on some runs before it improve
 ## Limits, said plainly
 
 - **Not compiled yet.** The Swift was written on Windows, where the compiler is blocked. Expect to fix small build errors in Xcode.
-- **The HealthKit reader is untested.** Only the maths has been checked, through the Python copy.
+- **The HealthKit reader and the screens are untested.** Only the maths has been checked, through the Python copy.
 - **The starting weights are hand-set**, and the model has only been tested on simulated data, never on real people.
 - It needs an Apple Watch worn most of the day and at night. Without enough data, it says so instead of guessing.
 - Heart rate and HRV also change with illness, caffeine, alcohol and medication, including anti-seizure drugs. A high score can have causes other than stress.

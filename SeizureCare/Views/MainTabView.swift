@@ -41,4 +41,5 @@ struct MainTabView: View {
         .environmentObject(MedicationStore())
         .environmentObject(StressStore())
         .environmentObject(FeelingStore())
+        .environmentObject(StressEstimator())
 }

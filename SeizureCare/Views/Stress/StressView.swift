@@ -45,9 +45,12 @@ struct StressView: View {
 
 struct StressHomeView: View {
     @EnvironmentObject var store: StressStore
+    @EnvironmentObject var estimator: StressEstimator
 
     var body: some View {
         List {
+            StressEstimateSection()
+
             Section {
                 NavigationLink(value: StressRoute.hub(.breathe)) {
                     row("Breathe", "Guided breathing to slow your heart rate.", "wind", "2 min")
@@ -72,6 +75,9 @@ struct StressHomeView: View {
         .scrollContentBackground(.hidden)
         .background(Color.appBackground.ignoresSafeArea())
         .navigationTitle("Stress")
+        // New stress estimate each time the tab opens, or on pull to refresh
+        .task { await estimator.refresh() }
+        .refreshable { await estimator.refresh() }
     }
 
     private func row(_ title: String, _ subtitle: String, _ symbol: String, _ tag: String) -> some View {
