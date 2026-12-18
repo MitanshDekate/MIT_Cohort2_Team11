@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "yoga-child.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "version": 1,
+    "author": "xcode"
+  }
+}
